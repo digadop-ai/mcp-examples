@@ -1,8 +1,9 @@
 {
   "mcpServers": {
     "digadop": {
+      "type": "http",
       "url": "https://<your-gateway-host>/mcp",
-      "headers": { "Authorization": "Bearer <your-token>" }
+      "headers": { "Authorization": "Bearer ${WHOSEESWHAT_TOKEN}" }
     }
   }
 }

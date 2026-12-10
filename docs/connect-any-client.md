@@ -1,11 +1,11 @@
 # Connect any MCP client
 
-Digadop's MCP servers speak standard [Streamable HTTP MCP](https://modelcontextprotocol.io/), authenticated with a Bearer token on the initialize request. Any MCP client that supports a remote HTTP server with custom headers can connect, not just the ones named below.
+The Who Sees What MCP server speaks standard [Streamable HTTP MCP](https://modelcontextprotocol.io/), authenticated with a Bearer token on the initialize request. Any MCP client that supports a remote HTTP server with custom headers can connect, not just the ones named below.
 
 Replace `https://<your-gateway-host>/mcp` and `<your-token>` with your own values everywhere in this document:
 
-- For **Who Sees What**, the host and the token are the ones shown on your Enterprise org's API access page (organization menu, then API access). See [whoseeswhat.com/developers/mcp](https://whoseeswhat.com/developers/mcp/) for the live reference.
-- For **Digadop Help**, we issue both once your organization has early access. [Contact us](https://digadop.ai/contact/) to request it.
+- The host is `whoseeswhat.com`, so the address is `https://whoseeswhat.com/mcp`.
+- The token is the credential you create yourself in the Who Sees What app (organization menu, then API access, then Create credential). It is shown once. Any plan, including Free, can create one, signed in as a Salesforce user with Manage Users or Modify All Data. See [whoseeswhat.com/developers/mcp](https://whoseeswhat.com/developers/mcp/) for the live reference.
 
 ## The TypeScript MCP SDK
 
@@ -24,28 +24,33 @@ await client.connect(transport);
 const { tools } = await client.listTools();
 console.log(tools.map((t) => t.name));
 
-// Call one
+// Call one: list the orgs your credential can see. A lookup does not count as a question.
 const res = await client.callTool({
-  name: 'help_search_articles',
-  arguments: { query: 'how do I reset my password' },
+  name: 'whoseeswhat_list_orgs',
+  arguments: {},
 });
 console.log(res.structuredContent);
 ```
 
-A successful tool call returns the resource both as text content and, when the result is an object, as `structuredContent`. A failure returns an MCP error result (`isError: true`) whose text is `code: message`, for example `forbidden: not entitled to "whoseeswhat_run_template"`.
+A successful tool call returns the resource both as text content and, when the result is an object, as `structuredContent`. A refused call comes back as a normal tool result with `isError: true` and a `{code, message}` body, for example with the code `forbidden`.
 
 The full runnable version of this example is in [`examples/typescript-sdk/connect.ts`](../examples/typescript-sdk/connect.ts).
 
 ## Claude Desktop
 
-Claude Desktop reads server definitions from its configuration file (Settings, then Developer, then Edit Config). Add an entry under `mcpServers`:
+Claude Desktop's custom connector screen has no field for a header, so add the server to its configuration file (Settings, then Developer, then Edit Config) through the open-source `mcp-remote` bridge, which needs Node.js 18 or later. The header goes through an environment variable, with no space after the colon, because some launch paths split a header value on spaces. Quit and reopen Claude Desktop afterwards:
 
 ```json
 {
   "mcpServers": {
     "digadop": {
-      "url": "https://<your-gateway-host>/mcp",
-      "headers": { "Authorization": "Bearer <your-token>" }
+      "command": "npx",
+      "args": [
+        "-y", "mcp-remote",
+        "https://<your-gateway-host>/mcp",
+        "--header", "Authorization:${AUTH_HEADER}"
+      ],
+      "env": { "AUTH_HEADER": "Bearer <your-token>" }
     }
   }
 }
@@ -55,14 +60,15 @@ See [`examples/claude-desktop/claude_desktop_config.json`](../examples/claude-de
 
 ## Claude Code
 
-Claude Code reads the same `mcpServers` shape from a project-level `.mcp.json` file at the root of your repository, so the server is available to anyone working in that project:
+Claude Code reads a project-level `.mcp.json` file at the root of your repository, so the server is available to anyone working in that project. A remote server needs `"type": "http"`. Set `WHOSEESWHAT_TOKEN` in your environment to your token, so the file can be committed without it:
 
 ```json
 {
   "mcpServers": {
     "digadop": {
+      "type": "http",
       "url": "https://<your-gateway-host>/mcp",
-      "headers": { "Authorization": "Bearer <your-token>" }
+      "headers": { "Authorization": "Bearer ${WHOSEESWHAT_TOKEN}" }
     }
   }
 }
