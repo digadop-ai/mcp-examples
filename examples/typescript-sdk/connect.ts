@@ -1,4 +1,4 @@
-// Example: connect to a Digadop MCP server with the TypeScript MCP SDK.
+// Example: connect to the Who Sees What MCP server with the TypeScript MCP SDK.
 // npm install @modelcontextprotocol/sdk
 //
 // Replace the URL and token below with your own. See ../../docs/connect-any-client.md.
@@ -18,9 +18,10 @@ async function main() {
   const { tools } = await client.listTools();
   console.log('Entitled tools:', tools.map((t) => t.name));
 
+  // A lookup: lists the orgs your credential can see. It does not count as a question.
   const res = await client.callTool({
-    name: 'help_search_articles',
-    arguments: { query: 'how do I reset my password' },
+    name: 'whoseeswhat_list_orgs',
+    arguments: {},
   });
   console.log(res.structuredContent ?? res.content);
 }

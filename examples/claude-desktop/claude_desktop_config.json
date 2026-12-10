@@ -1,8 +1,13 @@
 {
   "mcpServers": {
     "digadop": {
-      "url": "https://<your-gateway-host>/mcp",
-      "headers": { "Authorization": "Bearer <your-token>" }
+      "command": "npx",
+      "args": [
+        "-y", "mcp-remote",
+        "https://<your-gateway-host>/mcp",
+        "--header", "Authorization:${AUTH_HEADER}"
+      ],
+      "env": { "AUTH_HEADER": "Bearer <your-token>" }
     }
   }
 }
